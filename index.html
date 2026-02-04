@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BP MTP ITTIBAUSSALAF - Management Disiplin Amanah</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: radial-gradient(at top left, #f0fdf4 0%, #eef2ff 100%); min-height: 100vh; }
+        .sidebar-gradient { background: linear-gradient(180deg, #064e3b 0%, #065f46 100%); }
+        .card-premium { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); }
+        .nav-btn.active { background: rgba(255, 255, 255, 0.15); color: white !important; border-left: 4px solid #fbbf24; }
+        .input-compact { width: 100%; padding: 0.5rem 0.75rem; font-size: 0.75rem; border-radius: 0.75rem; height: 38px; }
+        .label-compact { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 2px; display: block; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <nav class="fixed bottom-0 lg:left-0 lg:top-0 w-full lg:w-72 sidebar-gradient z-50 lg:m-4 lg:rounded-3xl shadow-2xl overflow-hidden">
+        <div class="p-8 hidden lg:block">
+            <h1 class="text-2xl font-extrabold text-white tracking-tight">BP-MTP</h1>
+            <p class="text-emerald-200/60 text-[11px] font-medium uppercase">Sistem Disiplin Santri</p>
+        </div>
+        <div class="flex lg:flex-col justify-around lg:justify-start p-4 lg:p-6 gap-2">
+            <button onclick="showPage('dashboard')" class="nav-btn active flex items-center gap-4 p-4 rounded-2xl text-emerald-100/70 w-full">
+                <i data-lucide="layout-dashboard"></i> <span class="hidden lg:block font-semibold">Dashboard</span>
+            </button>
+            <button onclick="showPage('registrasi')" class="nav-btn flex items-center gap-4 p-4 rounded-2xl text-emerald-100/70 w-full">
+                <i data-lucide="user-plus"></i> <span class="hidden lg:block font-semibold">Registrasi Santri</span>
+            </button>
+            <button onclick="showPage('input')" class="nav-btn flex items-center gap-4 p-4 rounded-2xl text-emerald-100/70 w-full">
+                <i data-lucide="pencil-line"></i> <span class="hidden lg:block font-semibold">Input Pelanggaran</span>
+            </button>
+            <button onclick="showPage('data')" class="nav-btn flex items-center gap-4 p-4 rounded-2xl text-emerald-100/70 w-full">
+                <i data-lucide="database"></i> <span class="hidden lg:block font-semibold">Data & Laporan</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="lg:ml-80 p-6 lg:p-10">
+        <section id="page-dashboard" class="page-content">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                <div class="card-premium p-8 rounded-[2rem]">
+                    <p class="text-slate-500 font-semibold mb-1 uppercase text-xs">Total Kasus</p>
+                    <h3 class="text-5xl font-black text-emerald-600" id="stat-total">0</h3>
+                </div>
+                <div class="card-premium p-8 rounded-[2rem]">
+                    <p class="text-slate-500 font-semibold mb-1 uppercase text-xs">Pelanggaran Berat</p>
+                    <h3 class="text-5xl font-black text-red-500" id="stat-berat">0</h3>
+                </div>
+                <div class="card-premium p-8 rounded-[2rem]">
+                    <p class="text-slate-500 font-semibold mb-1 uppercase text-xs">Poin Akumulasi</p>
+                    <h3 class="text-5xl font-black text-amber-500" id="stat-poin">0</h3>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card-premium p-6 rounded-[2rem]"><canvas id="lineChart" height="200"></canvas></div>
+                <div class="card-premium p-6 rounded-[2rem] flex justify-center"><canvas id="pieChart"></canvas></div>
+            </div>
+        </section>
+
+        <section id="page-registrasi" class="page-content hidden max-w-7xl mx-auto space-y-8">
+            <div class="card-premium p-6 rounded-[2rem] border-b-4 border-indigo-500">
+                <h3 id="form-title" class="text-lg font-black text-slate-800 uppercase mb-4">Registrasi Santri Baru</h3>
+                <form id="form-santri" class="space-y-4">
+                    <input type="hidden" id="old-nama">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="space-y-1">
+                            <label class="label-compact">NIS</label>
+                            <input type="text" id="s-nis" class="input-compact bg-slate-50 border-none outline-none" required>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="label-compact">Nama Lengkap</label>
+                            <input type="text" id="s-nama" class="input-compact bg-slate-50 border-none outline-none" required>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="label-compact">Kelas</label>
+                            <input type="text" id="s-kelas" class="input-compact bg-slate-50 border-none outline-none">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="btn-cancel" onclick="cancelEdit()" class="hidden bg-slate-400 text-white px-6 py-2 rounded-xl font-bold uppercase text-xs">Batal</button>
+                        <button type="submit" id="btn-submit" class="bg-indigo-600 text-white px-8 py-2 rounded-xl font-bold uppercase text-xs">Simpan Santri</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-premium rounded-[2rem] overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-white text-[10px] uppercase font-black">
+                        <tr>
+                            <th class="p-4">NIS</th>
+                            <th class="p-4">Nama Santri</th>
+                            <th class="p-4">Kelas</th>
+                            <th class="p-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-santri-list" class="text-xs font-semibold divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="page-input" class="page-content hidden max-w-7xl mx-auto space-y-6">
+            <div class="card-premium p-6 rounded-[2rem] border-b-4 border-emerald-500">
+                <form id="form-pelanggaran" class="space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                        <div class="space-y-1">
+                            <label class="label-compact">Nama Santri</label>
+                            <input type="text" id="input-nama" list="list-santri" class="input-compact bg-slate-50 border-none outline-none" required>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="label-compact">Kelas</label>
+                            <input type="text" id="input-kelas" class="input-compact bg-slate-200" readonly>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="label-compact">Kategori</label>
+                            <select id="input-kategori" class="input-compact bg-slate-50" onchange="updateSubJenis()">
+                                <option value="">-- Pilih --</option>
+                                <option value="Ringan" data-poin="5">Ringan</option>
+                                <option value="Sedang" data-poin="25">Sedang</option>
+                                <option value="Berat" data-poin="75">Berat</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1"><label class="label-compact">Jenis</label><select id="input-jenis" class="input-compact bg-slate-50"></select></div>
+                        <div class="space-y-1"><label class="label-compact">Poin</label><input type="number" id="input-poin-manual" class="input-compact bg-amber-50"></div>
+                    </div>
+                    <div class="flex justify-end"><button type="submit" class="bg-emerald-600 text-white px-8 py-2 rounded-xl font-bold uppercase text-xs">Simpan Laporan</button></div>
+                </form>
+            </div>
+            <div class="card-premium rounded-[2rem] overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-emerald-700 text-white uppercase font-black"><tr><th class="p-3">Waktu</th><th class="p-3">Nama</th><th class="p-3">Kat.</th><th class="p-3">Poin</th><th class="p-3 text-center">Aksi</th></tr></thead>
+                    <tbody id="table-body-input" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="page-data" class="page-content hidden">
+            <div class="card-premium rounded-[2.5rem] p-8">
+                <button onclick="exportToPDF()" class="bg-red-600 text-white px-6 py-2 rounded-xl mb-4 font-bold text-xs">Export PDF</button>
+                <div id="full-data-list" class="space-y-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <datalist id="list-santri"></datalist>
+
+    <script>
+        let databaseSantri = JSON.parse(localStorage.getItem('profil_santri')) || {};
+        let dataPelanggaran = JSON.parse(localStorage.getItem('bp_data')) || [];
+        const daftarPelanggaran = { "Ringan": ["Terlambat", "Kamar Kotor"], "Sedang": ["Bolos", "Bahasa"], "Berat": ["Mencuri", "Merokok"] };
+
+        document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); initCharts(); updateDashboard(); updateDatalistSantri(); renderTableSantri(); });
+
+        // MODAL/UI HANDLERS
+        function renderTableSantri() {
+            const tableBody = document.getElementById('table-santri-list');
+            tableBody.innerHTML = Object.entries(databaseSantri).map(([nama, data]) => `
+                <tr>
+                    <td class="p-4">${data.nis || '-'}</td>
+                    <td class="p-4 font-bold uppercase">${nama}</td>
+                    <td class="p-4">${data.kelas || '-'}</td>
+                    <td class="p-4 text-center flex justify-center gap-4">
+                        <button onclick="editDataSantri('${nama}')" class="text-amber-500 hover:scale-110 transition-transform"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                        <button onclick="hapusSantri('${nama}')" class="text-red-400 hover:scale-110 transition-transform"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>`).join('');
+            lucide.createIcons();
+        }
+
+        // FUNGSI EDIT DATA
+        function editDataSantri(nama) {
+            const d = databaseSantri[nama];
+            document.getElementById('old-nama').value = nama;
+            document.getElementById('s-nis').value = d.nis;
+            document.getElementById('s-nama').value = nama;
+            document.getElementById('s-kelas').value = d.kelas;
+            
+            // Ubah UI Form
+            document.getElementById('form-title').innerText = "Edit Data Santri";
+            document.getElementById('btn-submit').innerText = "Update Data";
+            document.getElementById('btn-submit').classList.replace('bg-indigo-600', 'bg-amber-500');
+            document.getElementById('btn-cancel').classList.remove('hidden');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            document.getElementById('form-santri').reset();
+            document.getElementById('old-nama').value = "";
+            document.getElementById('form-title').innerText = "Registrasi Santri Baru";
+            document.getElementById('btn-submit').innerText = "Simpan Santri";
+            document.getElementById('btn-submit').classList.replace('bg-amber-500', 'bg-indigo-600');
+            document.getElementById('btn-cancel').classList.add('hidden');
+        }
+
+        document.getElementById('form-santri').onsubmit = function(e) {
+            e.preventDefault();
+            const namaBaru = document.getElementById('s-nama').value.trim();
+            const oldNama = document.getElementById('old-nama').value;
+            
+            // Hapus nama lama jika sedang mengedit dan nama berubah
+            if (oldNama && oldNama !== namaBaru) {
+                delete databaseSantri[oldNama];
+            }
+
+            databaseSantri[namaBaru] = { 
+                nis: document.getElementById('s-nis').value, 
+                kelas: document.getElementById('s-kelas').value 
+            };
+            
+            localStorage.setItem('profil_santri', JSON.stringify(databaseSantri));
+            cancelEdit();
+            renderTableSantri(); 
+            updateDatalistSantri(); 
+            alert("Data Berhasil Disimpan/Diupdate");
+        };
+
+        // SISANYA TETAP SAMA
+        document.getElementById('input-nama').addEventListener('input', function() {
+            const d = databaseSantri[this.value];
+            document.getElementById('input-kelas').value = d ? d.kelas : "";
+        });
+
+        function updateSubJenis() {
+            const kat = document.getElementById('input-kategori');
+            const jenis = document.getElementById('input-jenis');
+            document.getElementById('input-poin-manual').value = kat.options[kat.selectedIndex].getAttribute('data-poin') || 0;
+            jenis.innerHTML = (daftarPelanggaran[kat.value] || []).map(i => `<option value="${i}">${i}</option>`).join('');
+        }
+
+        document.getElementById('form-pelanggaran').onsubmit = function(e) {
+            e.preventDefault();
+            dataPelanggaran.unshift({ id: Date.now(), timestamp: new Date().toLocaleString(), nama: document.getElementById('input-nama').value, kategori: document.getElementById('input-kategori').value, poin: parseInt(document.getElementById('input-poin-manual').value) || 0 });
+            localStorage.setItem('bp_data', JSON.stringify(dataPelanggaran));
+            this.reset(); updateDashboard(); renderTables();
+        };
+
+        function showPage(p) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-'+p).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            if(window.event) window.event.currentTarget.classList.add('active');
+            if(p === 'input') renderTables();
+        }
+
+        function updateDashboard() {
+            document.getElementById('stat-total').innerText = dataPelanggaran.length;
+            document.getElementById('stat-berat').innerText = dataPelanggaran.filter(d => d.kategori === 'Berat').length;
+            document.getElementById('stat-poin').innerText = dataPelanggaran.reduce((s, d) => s + d.poin, 0);
+        }
+
+        function renderTables() {
+            document.getElementById('table-body-input').innerHTML = dataPelanggaran.map(d => `
+                <tr><td class="p-3">${d.timestamp}</td><td class="p-3 font-bold">${d.nama}</td><td class="p-3">${d.kategori}</td><td class="p-3 text-red-600">${d.poin}</td><td class="p-3 text-center">
+                <button onclick="hapusData(${d.id})"><i data-lucide="trash-2" class="w-3 h-3 text-red-400"></i></button></td></tr>`).join('');
+            lucide.createIcons();
+        }
+
+        function updateDatalistSantri() { document.getElementById('list-santri').innerHTML = Object.keys(databaseSantri).map(n => `<option value="${n}">`).join(''); }
+        function hapusSantri(n) { if(confirm('Hapus?')) { delete databaseSantri[n]; localStorage.setItem('profil_santri', JSON.stringify(databaseSantri)); renderTableSantri(); } }
+        function hapusData(id) { if(confirm('Hapus?')) { dataPelanggaran = dataPelanggaran.filter(d => d.id !== id); localStorage.setItem('bp_data', JSON.stringify(dataPelanggaran)); updateDashboard(); renderTables(); } }
+        function initCharts() {
+            new Chart(document.getElementById('lineChart'), { type: 'line', data: { labels: ['H-6','H-5','H-4','H-3','H-2','H-1','Hari Ini'], datasets: [{ label: 'Kasus', data: [0,0,0,0,0,0,0], borderColor: '#10b981', tension: 0.4 }] } });
+            new Chart(document.getElementById('pieChart'), { type: 'doughnut', data: { labels: ['R','S','B'], datasets: [{ data: [1,1,1], backgroundColor: ['#10b981','#f59e0b','#ef4444'] }] } });
+        }
+    </script>
+</body>
+</html>
